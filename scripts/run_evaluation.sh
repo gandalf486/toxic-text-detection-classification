@@ -11,18 +11,13 @@
 
 set -e
 
-STAGE1_MODEL="models/tier1_minilm_logic.joblib"
-# STAGE2_MODEL="results/checkpoint-6693"
-STAGE2_MODEL="models/rejected_models/only_toxic_dataset_distilRoberta/checkpoint-5841"
-THRESHOLD=0.3
-SWEEP=false
-
-# Parse args
+# Parse args for overrides
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --threshold) THRESHOLD="$2"; shift 2 ;;
-    --stage2)    STAGE2_MODEL="$2"; shift 2 ;;
-    --sweep)     SWEEP=true; shift ;;
+    --threshold) EXTRA_ARGS="$EXTRA_ARGS --threshold $2"; shift 2 ;;
+    --stage1)    EXTRA_ARGS="$EXTRA_ARGS --stage1 $2"; shift 2 ;;
+    --stage2)    EXTRA_ARGS="$EXTRA_ARGS --stage2 $2"; shift 2 ;;
+    --sweep)     EXTRA_ARGS="$EXTRA_ARGS --sweep"; shift ;;
     *) echo "Unknown arg: $1"; exit 1 ;;
   esac
 done
@@ -31,22 +26,6 @@ echo ""
 echo "╔══════════════════════════════════════════════════╗"
 echo "║   Text Moderation — Evaluation                   ║"
 echo "╚══════════════════════════════════════════════════╝"
-echo ""
-echo "  Stage-1: $STAGE1_MODEL"
-echo "  Stage-2: $STAGE2_MODEL"
-echo "  Threshold: $THRESHOLD"
-echo ""
+echo "Running evaluate.py (pulling defaults from config.yaml)"
 
-if [ "$SWEEP" = true ]; then
-  echo "━━━  Threshold Sweep  ━━━"
-  python src/evaluate.py \
-    --stage1_model "$STAGE1_MODEL" \
-    --stage2_model "$STAGE2_MODEL" \
-    --sweep
-else
-  echo "━━━  Single Threshold Evaluation  ━━━"
-  python src/evaluate.py \
-    --stage1_model  "$STAGE1_MODEL" \
-    --stage2_model  "$STAGE2_MODEL" \
-    --threshold     "$THRESHOLD"
-fi
+python3 src/evaluate.py $EXTRA_ARGS
