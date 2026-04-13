@@ -9,7 +9,7 @@
 
 # ── Active model paths ─────────────────────────────────────────────
 stage1_model: "models/tier1_minilm_logic.joblib"
-stage2_model: "results/checkpoint-6693"
+stage2_model: "Ding-s/text-moderation-stage2"
 stage1_threshold: 0.3        # Recall-biased gate (0.3 = safer than default 0.5)
 
 # ── Data paths ─────────────────────────────────────────────────────

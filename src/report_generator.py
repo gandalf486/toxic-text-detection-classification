@@ -145,6 +145,11 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       <div class="card-value">{avg_latency}</div>
       <div class="card-note">Per-item end-to-end (ms)</div>
     </div>
+    <div class="card">
+      <div class="card-label">Est. Processing Time</div>
+      <div class="card-value">{est_time}</div>
+      <div class="card-note">15k samples (texts)</div>
+    </div>
   </div>
 </div>
 
@@ -310,6 +315,7 @@ def generate_report(
             s1_miss_rate=f"{safety_metrics.get('s1_miss_rate', 0):.1%}",
             route_recall=f"{safety_metrics.get('route_recall', 0):.1%}",
             avg_latency=f"{safety_metrics.get('avg_latency_ms', 0):.1f} ms",
+            est_time=f"{safety_metrics.get('est_time_15k_samples', 0):.1f} min",
             clf_rows=_clf_rows(clf_report_dict),
             sweep_rows=_sweep_rows(sweep_results),
             sample_rows=_sample_rows(sample_results),
@@ -339,6 +345,7 @@ def _build_md(clf, sweep, samples, metrics, threshold, ts) -> str:
         f"| S1 Miss Rate | {metrics.get('s1_miss_rate',0):.3f} |",
         f"| ROUTE Recall | {metrics.get('route_recall',0):.3f} |",
         f"| Avg Latency | {metrics.get('avg_latency_ms',0):.1f} ms |",
+        f"| Est Time (15k samples) | {metrics.get('est_time_15k_samples',0):.1f} min |",
         "", "## Threshold Sweep", "",
         "| Threshold | Unsafe Recall | Miss Rate | ROUTE Recall |",
         "|-----------|--------------|-----------|-------------|",
@@ -356,4 +363,5 @@ def _build_txt(metrics, threshold, ts) -> str:
         f"S1 Miss Rate  : {metrics.get('s1_miss_rate',0):.3f}\n"
         f"ROUTE Recall  : {metrics.get('route_recall',0):.3f}\n"
         f"Avg Latency   : {metrics.get('avg_latency_ms',0):.1f} ms\n"
+        f"Est Time      : {metrics.get('est_time_15k_samples',0):.1f} min\n"
     )

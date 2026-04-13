@@ -77,9 +77,17 @@ class ModerationPipeline:
         s1_threshold: Optional[float] = None,
         device: Optional[str] = None,
     ):
+        # Helper to avoid resolving HF hub names into local paths
+        def _resolve_path(p_str: str) -> str:
+            if p_str.startswith("models/") or p_str.startswith("results/") or p_str.startswith("data/"):
+                return str(resolve(p_str))
+            if os.path.exists(resolve(p_str)):
+                return str(resolve(p_str))
+            return p_str
+
         # Resolve paths: arg > config
-        s1_path = stage1_model_path or str(resolve(CFG.stage1_model))
-        s2_path = stage2_model_path or str(resolve(CFG.stage2_model))
+        s1_path = stage1_model_path or _resolve_path(str(CFG.stage1_model))
+        s2_path = stage2_model_path or _resolve_path(str(CFG.stage2_model))
         self.s1_threshold = s1_threshold if s1_threshold is not None else float(CFG.stage1_threshold)
 
         # Device
@@ -115,8 +123,31 @@ class ModerationPipeline:
         self.s1_encoder.eval()
 
     def _load_stage2(self, path: str):
+        import tarfile
+        
+        load_path = path
+
+        if path.endswith(".tar.gz"):
+            extract_dir = path[:-7] + "_extracted"
+            if not os.path.exists(extract_dir):
+                print(f"📦 Uncompressing model to {extract_dir} ...")
+                os.makedirs(extract_dir, exist_ok=True)
+                with tarfile.open(path, "r:gz") as tar:
+                    tar.extractall(extract_dir)
+            
+            # Find the actual directory containing config.json inside the extracted folder
+            found = False
+            for root, dirs, files in os.walk(extract_dir):
+                if "config.json" in files:
+                    load_path = root
+                    found = True
+                    break
+                    
+            if not found:
+                raise FileNotFoundError(f"Could not find config.json inside extracted directory: {extract_dir}")
+
         self.s2_tokenizer = AutoTokenizer.from_pretrained("distilroberta-base")
-        self.s2_model = AutoModelForSequenceClassification.from_pretrained(path).to(self.device)
+        self.s2_model = AutoModelForSequenceClassification.from_pretrained(load_path).to(self.device)
         self.s2_model.eval()
 
     # ------------------------------------------------------------------

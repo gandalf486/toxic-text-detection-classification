@@ -35,3 +35,8 @@ wandb/
 # Model checkpoints — commit only the best one, or use Git LFS
 # Uncomment the line below to exclude checkpoints from git (use LFS instead)
 # results/
+
+# Extracted model checkpoints
+*_extracted/
+
+/my_hf_model/

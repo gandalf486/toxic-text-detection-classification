@@ -13,6 +13,7 @@
 | **Transformers** | 4.30+ |
 
 > **Note:** Training was conducted on the Apple M2 unified memory architecture using the MPS (Metal Performance Shaders) backend. fp16 was intentionally disabled due to MPS stability constraints; training ran in full fp32.
+But benchmarking and testing for latency and throughput was done on a CPU.
 
 ---
 
@@ -70,7 +71,7 @@ Best checkpoint selected by `route_recall` on the 10% validation split.
 | Loss | Focal Loss (γ=2) |
 | Class weights | [1.0, 1.2, 1.5, 3.0] |
 | Best metric | route_recall |
-| Checkpoint saved | results/checkpoint-6693 |
+| Checkpoint saved | models/only_toxic_dataset_distilRoberta.tar.gz |
 
 ### Validation metrics (best checkpoint)
 
@@ -129,5 +130,12 @@ An early baseline used TF-IDF + Logistic Regression as Stage-1.
 |-------|----------|--------------|-------|
 | TF-IDF + LR | ~0.89 | ~0.88 | Fails on figurative language |
 | **MiniLM + LR** | **0.94** | **0.94** | Context-aware; chosen |
+
+Other modeling approaches that were considered but rejected:
+- TF-IDF + SVM [performed worse than MiniLM + LR]
+- TF-IDF + Random Forest [performed worse than MiniLM + LR]
+- MiniLM + SVM [performed worse than MiniLM + LR]
+- Using cls token in MiniLM embedding instead of mean pooling [model too paranoid and was pushing everything to be unsafe]
+
 
 MiniLM was selected as it correctly handles figurative/idiomatic phrases like *"we killed it in the presentation"* which TF-IDF incorrectly flags as violent.

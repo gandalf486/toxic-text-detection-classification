@@ -15,7 +15,7 @@ Usage:
     python inference.py \\
         --text "you are a dog" \\
         --stage1    models/tier1_minilm_logic.joblib \\
-        --stage2    results/checkpoint-6693 \\
+        --stage2    models/only_toxic_dataset_distilRoberta.tar.gz \\
         --threshold 0.3
 """
 

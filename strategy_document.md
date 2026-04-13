@@ -6,8 +6,6 @@ The goal is to build a **production-ready text moderation system** that can clas
 
 - **High-recall on safety-critical content** — missing a threat or a crisis signal is far more costly than a false alarm.
 - **Computationally efficient** — most content in a real platform is benign; an expensive model should only run when needed.
-- **Granular** — a binary safe/unsafe decision is not actionable enough. Moderators need to know *what kind* of harmful content they are dealing with.
-
 ---
 
 ## 2. Taxonomy Design
@@ -16,7 +14,7 @@ Rather than predicting a raw toxicity score, the system predicts one of five **o
 
 | Label | Name | Intended Action |
 |-------|------|----------------|
-| 0 | **SAFE** | No action — content is displayed normally |
+| 0 | **SAFE** | No action — content is displayed normally [this means our stage 2 model will not be invoked and we save on latency for the batch] |
 | 1 | **FLAG_ONLY** | Log for audit; borderline / mild / ambiguous |
 | 2 | **HOLD_HUMAN_REVIEW** | Queue for a human moderator before publishing |
 | 3 | **BLOCK_ESCALATE** | Immediately blocked; includes hate speech and direct threats |
@@ -60,6 +58,36 @@ Input Text
 | Recall | Stage-1 threshold is set to **0.3** (not the default 0.5). This makes Stage-1 paranoid — it would rather send a safe text to Stage-2 than miss a harmful one. |
 | Granularity | Stage-2 (DistilRoBERTa, 82M parameters) only sees potentially unsafe content and predicts the fine-grained category. Focusing the transformer on unsafe content improves its precision. |
 
+
+### 3.1 System Overview: The Two-Staged Approach
+
+#### Stage 1: The Gatekeeper (Binary Classification)
+*   **Purpose:** High-throughput, low-latency filter. The vast majority of user-generated content on a platform is safe. Running heavily parameterized deep learning models on every single safe interaction is computationally wasteful and expensive. Stage 1 acts as a highly efficient sieve.
+*   **What it does:** It embeds incoming text using an efficient Transformer (`MiniLM-L6-v2`) and passes that embedding into a shallow mathematical model (Logistic Regression). It computes a simple probability: *Is this text likely unsafe?*
+*   **Output:** If the probability is below our threshold (0.3), the text is immediately marked `SAFE` and bypassed without further processing. If it breaches the threshold, it is flagged as potentially unsafe and routed to Stage 2.
+
+#### Stage 2: The Fine-Grained Classifier
+*   **Purpose:** Deep semantic understanding and granular categorization.
+*   **What it does:** Uses a more robust, deeply layered language model (`DistilRoBERTa`) fine-tuned specifically on toxic and unsafe data. It takes only the texts caught by Stage 1, analyzes their specific context, and classifies them into one of four actionable escalation categories (`FLAG_ONLY`, `HOLD_HUMAN_REVIEW`, `BLOCK_ESCALATE`, `ROUTE_SAFETY`).
+*   **Why this hierarchy?** This mirrors real-world production systems. It allows the system to remain highly affordable to run (latency is typically $<15$ ms total when Stage 1 passes), while retaining the deep understanding necessary to catch nuanced threats in Stage 2.
+
+---
+
+### 3.2 Dataset Preparation pipeline
+
+Our system is only as good as the data it learns from. We orchestrate datasets from four separate domains to build a comprehensive view of safe and unsafe content.
+
+#### Data Sources
+1.  **Jigsaw Toxic Comment Dataset:** Provides a baseline for severe toxicity, insults, and obscenities. (Maps to our `FLAG/HOLD/BLOCK` labels).
+2.  **DailyDialog (Safe Corpus):** Neutral and positive everyday conversations to teach the system what benign text looks like. (Maps to `SAFE`).
+3.  **Suicide/Self-Harm Data:** A highly specific dataset designed to train the model to recognize crisis scenarios. (Maps exclusively to our critical `ROUTE_SAFETY` label).
+4.  **KaggleHub Unsafe Corpus:** Supplementary edge-case data, to include vast variety of toxic texts in the dataset.
+
+#### Preparation & Tiering
+Instead of training one massive model to predict all 5 classes simultaneously, we split the master dataset into two separate tiers to support our architecture:
+*   **Tier 1 Dataset (Binary):** All "Unsafe" categories are flattened to `1`, and all SAFE categories are `0`. This is the dataset used to train the Stage 1 gatekeeper.
+*   **Tier 2 Dataset (Multi-class):** We filter out *all* safe data. This dataset only contains texts labeled 1, 2, 3, or 4. This forces Stage 2 to focus entirely on learning the subtle boundaries *between* different severities of unsafe text, rather than wasting its capacity learning what "safe" looks like.
+
 ---
 
 ## 4. Stage 1 — Binary Gatekeeper
@@ -68,7 +96,7 @@ Input Text
 
 **Why MiniLM over TF-IDF?**
 
-An earlier version used TF-IDF + Logistic Regression as Stage-1. MiniLM was chosen instead for three reasons:
+An earlier version used TF-IDF + Logistic Regression and TF-IDF + SVM as Stage-1. MiniLM was chosen instead for three reasons:
 1. **Context sensitivity** — TF-IDF misses pragmatic negation and figurative language ("we *killed* it in the presentation" ≠ violent threat). Sentence embeddings capture semantic context.
 2. **Embedding reuse** — The same encoder architecture is used in both stages, keeping the cognitive and operational overhead low.
 3. **Speed** — MiniLM-L6-v2 is specifically designed to be fast (6 transformer layers, 22M parameters) while retaining strong semantic quality.
@@ -146,21 +174,10 @@ The system is designed for **safety-first deployment**. Setting the Stage-1 thre
 
 Self-harm and crisis content requires a fundamentally different downstream action (routing to trained counsellors, not blocking). The model is trained, evaluated, and the checkpoint selected based on `route_recall` as the primary metric — not overall F1 — to reflect this priority.
 
-### No LLM-based classification
-
-Despite the prevalence of GPT-class models for moderation, this system deliberately uses a fine-tuned discriminative model stack because:
-1. Latency requirements (~10-50ms per item at scale)
-2. Cost at scale (inference APIs for LLMs are expensive per token)
-3. Reproducibility — fine-tuned weights are deterministic and auditable
-
----
-
 ## 8. Limitations and Future Work
 
 | Limitation | Proposed Improvement |
 |------------|---------------------|
 | English-only | Multilingual MiniLM + mDeBERTa as base models |
 | Static threshold | Learn per-request threshold from user/context signals |
-| No context window | Process conversation history, not just single utterances |
-| Limited ROUTE recall on obfuscated text | Add a lexicon-based pre-filter for known crisis keywords |
-| Stage-2 has no calibrated probabilities | Apply temperature scaling post-training |
+| Limited model recall on obfuscated text | Add a lexicon-based pre-filter or a spell correction intermediate step for better possibility of demorphing the text |

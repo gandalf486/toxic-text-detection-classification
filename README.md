@@ -1,10 +1,18 @@
 # Text Moderation System
-
 A two-stage text safety classifier that routes user-generated content into five
 operationally distinct categories — from **SAFE** through to **ROUTE_SAFETY**
 (crisis / self-harm content requiring immediate human support).
 
 ---
+[EVALUATION REPORT](reports/eval_report_2026-04-14_00-22-38.html).
+<b>look at the notebook, for complete code in one place (a little unstructured)</b>
+<p>apart from other possible improvements, the system could have been improved by the following:</p>
+<ul>
+    <li>preprocessing dataset better, for example, removing the toxic comments from the safe dataset</li>
+    <li>better lemmatization, case normalization, removing special characters, spell corrections</li>
+    <li>i sawyed away from keyword approach, but something like nltk.stopwords for offensive language could have been used</li>
+    <li>better segregation for safe, flag_only, human_review classes in datasets would have definitely resulted in better results for the normal and barely harmful texts, as the model would have had a better understanding of the nuances, this would have helped BLOCK_ESCALATE and ROUTE_SAFETY class also</li>
+</ul>
 
 ## System Architecture
 

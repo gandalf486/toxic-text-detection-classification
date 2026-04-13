@@ -149,6 +149,7 @@ def evaluate(
     print(f"  S1 Miss Rate   (↓ better) : {mr:.3f}")
     print(f"  ROUTE Recall   (↑ better) : {rr:.3f}")
     print(f"  Avg Latency               : {avg_latency:.1f} ms")
+    print(f"  Est Time (15k samples)    : {((avg_latency * 15000) / (1000 * 60)):.2f} minutes")
 
     # ── Threshold sweep data ──────────────────────────────────────────
     orig_threshold = pipeline.s1_threshold
@@ -185,11 +186,14 @@ def evaluate(
     ]
 
     # ── Generate report ───────────────────────────────────────────────
+    est_minutes = (avg_latency * 15000) / (1000 * 60)
+    
     safety_metrics = {
         "unsafe_recall": ur,
         "s1_miss_rate": mr,
         "route_recall": rr,
         "avg_latency_ms": avg_latency,
+        "est_time_15k_samples": est_minutes,
     }
 
     report_path = generate_report(
