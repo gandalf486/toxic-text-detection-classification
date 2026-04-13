@@ -1,0 +1,42 @@
+# ═══════════════════════════════════════════════════════════════════
+# config.yaml — Text Moderation System Configuration
+#
+# All paths are relative to the project root (directory of inference.py).
+# Override any value with an environment variable:
+#   STAGE1_MODEL, STAGE2_MODEL, STAGE1_THRESHOLD
+#   or a .env file (see .env.example)
+# ═══════════════════════════════════════════════════════════════════
+
+# ── Active model paths ─────────────────────────────────────────────
+stage1_model: "models/tier1_minilm_logic.joblib"
+stage2_model: "results/checkpoint-6693"
+stage1_threshold: 0.3        # Recall-biased gate (0.3 = safer than default 0.5)
+
+# ── Data paths ─────────────────────────────────────────────────────
+data:
+  # Final ready-to-train datasets (from v1_files — best training run)
+  tier1_csv: "data/tier1_dataset.csv.gz"
+  tier2_csv: "data/tier2_dataset.csv.gz"
+  master_csv: "data/master_dataset.csv.gz"
+
+  # Raw source datasets (used by data_pipeline.py to rebuild from scratch)
+  raw:
+    jigsaw:   "data/raw/jigsaw_train.csv.gz"    # Jigsaw toxic comment CSV
+    safe_csv: "data/raw/safe_df.csv.gz"         # Safe conversation corpus
+    suicide:  "data/raw/suicide_data.csv.gz"    # Crisis/self-harm corpus
+    unsafe:   "data/raw/unsafe_dataset.csv.gz"  # KaggleHub unsafe corpus
+
+# ── Training ───────────────────────────────────────────────────────
+training:
+  stage2_base_model: "distilroberta-base"
+  stage2_epochs: 3
+  stage2_batch_size: 16
+  stage2_learning_rate: 2.0e-5
+  stage1_output_dir: "models/"
+  stage2_output_dir: "results/"
+
+# ── Evaluation ─────────────────────────────────────────────────────
+evaluation:
+  reports_dir: "reports/"
+  thresholds: [0.1, 0.2, 0.3, 0.4, 0.5]   # For threshold sweep
+  report_format: "html"                      # html | md | txt

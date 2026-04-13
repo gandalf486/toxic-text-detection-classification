@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Data files (too large for git — keep locally or in cloud storage)
+*.csv
+*.parquet
+*.pkl
+
+# Jupyter artefacts
+.ipynb_checkpoints/
+*.ipynb
+
+# macOS
+.DS_Store
+
+# HuggingFace cache (managed by transformers library, not tracked)
+~/.cache/huggingface/
+
+# Editor
+.vscode/
+.idea/
+
+# Logs
+*.log
+runs/
+wandb/
+
+# Model checkpoints — commit only the best one, or use Git LFS
+# Uncomment the line below to exclude checkpoints from git (use LFS instead)
+# results/
